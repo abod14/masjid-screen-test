@@ -46,6 +46,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Access.renew() // رمز جديد في الباركود كل مرة تُفتح فيها الشاشة
         try {
             startForegroundService(Intent(this, PrayerService::class.java))
         } catch (_: Exception) {
@@ -165,7 +166,7 @@ class MainActivity : Activity() {
 
     private fun updateScreen() {
         val ip = localIp()
-        val url = if (ip != null) "http://" + ip + ":" + SetupServer.PORT else ""
+        val url = if (ip != null) "http://" + ip + ":" + SetupServer.PORT + "/?k=" + Access.code else ""
         if (url != shownUrl) {
             shownUrl = url
             if (url.isNotEmpty()) {

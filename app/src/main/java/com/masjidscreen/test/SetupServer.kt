@@ -18,10 +18,25 @@ class SetupServer(
     override fun serve(session: IHTTPSession): Response {
         return try {
             val p = session.parms
+            if (session.uri == "/favicon.ico") {
+                return NanoHTTPD.newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "")
+            }
+            // الرمز القصير من الباركود شرط لكل الصفحات
+            if (p["k"] != Access.code) {
+                Access.fail()
+                return NanoHTTPD.newFixedLengthResponse(
+                    Response.Status.FORBIDDEN,
+                    "text/html; charset=utf-8",
+                    "<html dir='rtl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head>" +
+                        "<body style='font-family:sans-serif;padding:24px;background:#0f1a14;color:#fff'>" +
+                        "<h2>الرمز غير صحيح أو انتهت صلاحيته</h2>" +
+                        "<p>امسح الباركود من شاشة التلفزيون من جديد.</p></body></html>"
+                )
+            }
             when (session.uri) {
                 "/save" -> {
                     Prefs.saveAll(ctx, p)
-                    redirect("/?saved=1")
+                    redirect("/?saved=1&k=" + Access.code)
                 }
                 "/search" -> {
                     var body = ""
@@ -55,7 +70,7 @@ class SetupServer(
                 "/test" -> {
                     val delay = (p["delay"]?.toIntOrNull() ?: 0).coerceIn(0, 120)
                     onTest(delay, p["theme"], p["pin"] == "1")
-                    redirect("/?test=" + delay)
+                    redirect("/?test=" + delay + "&k=" + Access.code)
                 }
                 else -> html(page(p["saved"] != null, p["test"]))
             }
@@ -116,6 +131,7 @@ class SetupServer(
         }
 
         sb.append("<form action='/save' method='get'>")
+        sb.append("<input type='hidden' name='k' value='" + Access.code + "'>")
 
         sb.append("<label>المكان الحالي</label>")
         sb.append("<div id='sel' class='ok'>" + cityLabel + "</div>")
@@ -170,11 +186,11 @@ class SetupServer(
         sb.append("</form>")
 
         sb.append("<h2>تجارب (اضغط ثم افتح يوتيوب على التلفزيون)</h2>")
-        sb.append("<a class='btn alt' href='/test?delay=0'>جرّب الشريط الآن</a>")
-        sb.append("<a class='btn alt' href='/test?delay=20'>جرّب الشريط بعد 20 ثانية</a>")
-        sb.append("<a class='btn alt' href='/test?delay=20&pin=1'>جرّب التثبيت حتى الإقامة بعد 20 ثانية (عدّاد 90 ثانية للتجربة)</a>")
-        sb.append("<a class='btn alt' href='/test?delay=20&theme=ramadan'>معاينة ثيم رمضان بعد 20 ثانية</a>")
-        sb.append("<a class='btn alt' href='/test?delay=20&theme=eid'>معاينة ثيم العيد بعد 20 ثانية</a>")
+        sb.append("<a class='btn alt' href='/test?delay=0&k=" + Access.code + "'>جرّب الشريط الآن</a>")
+        sb.append("<a class='btn alt' href='/test?delay=20&k=" + Access.code + "'>جرّب الشريط بعد 20 ثانية</a>")
+        sb.append("<a class='btn alt' href='/test?delay=20&pin=1&k=" + Access.code + "'>جرّب التثبيت حتى الإقامة بعد 20 ثانية (عدّاد 90 ثانية للتجربة)</a>")
+        sb.append("<a class='btn alt' href='/test?delay=20&theme=ramadan&k=" + Access.code + "'>معاينة ثيم رمضان بعد 20 ثانية</a>")
+        sb.append("<a class='btn alt' href='/test?delay=20&theme=eid&k=" + Access.code + "'>معاينة ثيم العيد بعد 20 ثانية</a>")
         sb.append("<div class='note'>الشريط صامت دائمًا، لا يوجد أي صوت أذان.</div>")
         sb.append("<div class='note'>بيانات المدن والقرى: GeoNames.org (ترخيص CC BY 4.0)</div>")
         // بحث المدن: كل علامات الاقتباس مفردة، ولا توجد علامة الدولار
@@ -184,7 +200,7 @@ class SetupServer(
         sb.append("var q=document.getElementById('q').value;")
         sb.append("if(q.length<2){document.getElementById('res').innerHTML='';return;}")
         sb.append("document.getElementById('res').innerHTML='<div class=note>جاري البحث...</div>';")
-        sb.append("fetch('/search?q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(a){")
+        sb.append("fetch('/search?k=" + Access.code + "&q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(a){")
         sb.append("if(a.error){document.getElementById('res').innerHTML='<div class=note>خطأ: '+a.error+'</div>';return;}")
         sb.append("R=a;var h='';")
         sb.append("for(var i=0;i<a.length;i++){var x=a[i];")
