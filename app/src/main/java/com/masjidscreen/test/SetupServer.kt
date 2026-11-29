@@ -73,7 +73,7 @@ class SetupServer(
 
     private fun page(saved: Boolean, test: String?): String {
         val cur = Prefs.city(ctx)
-        val cityLabel = cur.ar + " - " + Prefs.countryName(ctx)
+        val cityLabel = if (Prefs.hasCity(ctx)) cur.ar + " - " + Prefs.countryName(ctx) else "لم تحدد مدينتك بعد - ابحث عنها واختر"
         val lang = Prefs.lang(ctx)
         val theme = Prefs.theme(ctx)
         val pos = Prefs.pos(ctx)

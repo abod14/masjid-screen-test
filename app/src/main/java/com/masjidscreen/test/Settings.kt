@@ -143,7 +143,15 @@ object Prefs {
 
     fun lang(c: Context): String = p(c).getString("lang", "ar") ?: "ar"
     fun theme(c: Context): String = p(c).getString("theme", "green") ?: "green"
-    fun pos(c: Context): String = p(c).getString("pos", "top") ?: "top"
+    fun pos(c: Context): String = p(c).getString("pos", "bottom") ?: "bottom"
+
+    // هل اختار المستخدم مكانه؟ قبل ذلك لا تُحسب مواقيت ولا يظهر شريط
+    fun hasCity(c: Context): Boolean {
+        val sp = p(c)
+        return sp.getString("c_lat", null)?.toDoubleOrNull() != null &&
+            sp.getString("c_lng", null)?.toDoubleOrNull() != null &&
+            sp.getString("c_tz", null) != null
+    }
     fun pin(c: Context): Boolean = p(c).getBoolean("pin", false)
     fun auto(c: Context): Boolean = p(c).getBoolean("auto", true)
 

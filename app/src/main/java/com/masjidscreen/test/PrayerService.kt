@@ -83,10 +83,11 @@ class PrayerService : Service() {
         val city = Prefs.city(this)
         val lang = Prefs.lang(this)
         val n = PrayerCalc.names.getValue(prayerId)
+        val has = Prefs.hasCity(this)
         val msg = if (lang == "ar") {
-            "دخل الآن وقت صلاة " + n.first + " حسب توقيت " + city.ar
+            "دخل الآن وقت صلاة " + n.first + (if (has) " حسب توقيت " + city.ar else "")
         } else {
-            "It is now time for " + n.second + " prayer in " + city.en
+            "It is now time for " + n.second + " prayer" + (if (has) " in " + city.en else "")
         }
         val label = if (lang == "ar") "الإقامة بعد" else "Iqama in"
         return overlay.show(
@@ -101,6 +102,7 @@ class PrayerService : Service() {
     }
 
     private fun checkPrayerTime() {
+        if (!Prefs.hasCity(this)) return
         val now = System.currentTimeMillis()
         val city = Prefs.city(this)
         val key = city.id + "|" + PrayerCalc.dayKey(city, now)

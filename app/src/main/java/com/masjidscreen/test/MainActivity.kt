@@ -177,7 +177,9 @@ class MainActivity : Activity() {
             }
         }
 
-        try {
+        if (!Prefs.hasCity(this)) {
+            statusText.text = "لم تحدد مدينتك بعد.\nامسح الباركود، وابحث عن مدينتك أو قريتك، ثم اضغط حفظ."
+        } else try {
             val city = Prefs.city(this)
             val fmt = SimpleDateFormat("HH:mm", Locale.US)
             fmt.timeZone = TimeZone.getTimeZone(city.tz)
