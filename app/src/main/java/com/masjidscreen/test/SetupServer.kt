@@ -1,0 +1,112 @@
+package com.masjidscreen.test
+
+import android.content.Context
+import fi.iki.elonen.NanoHTTPD
+import fi.iki.elonen.NanoHTTPD.IHTTPSession
+import fi.iki.elonen.NanoHTTPD.Response
+
+// سيرفر صغير داخل التلفزيون: الجوال (على نفس الواي فاي) يفتح هذه الصفحة بعد مسح الباركود
+class SetupServer(
+    private val ctx: Context,
+    private val onTest: (Int) -> Unit
+) : NanoHTTPD(PORT) {
+
+    companion object {
+        const val PORT = 8080
+    }
+
+    override fun serve(session: IHTTPSession): Response {
+        return try {
+            val p = session.parms
+            when (session.uri) {
+                "/save" -> {
+                    Prefs.save(ctx, p["city"], p["lang"], p["theme"], p["pos"])
+                    redirect("/?saved=1")
+                }
+                "/test" -> {
+                    val delay = (p["delay"]?.toIntOrNull() ?: 0).coerceIn(0, 120)
+                    onTest(delay)
+                    redirect("/?test=$delay")
+                }
+                else -> html(page(p["saved"] != null, p["test"]))
+            }
+        } catch (e: Exception) {
+            NanoHTTPD.newFixedLengthResponse(
+                Response.Status.INTERNAL_ERROR,
+                "text/plain; charset=utf-8",
+                "error: " + e.message
+            )
+        }
+    }
+
+    private fun html(body: String): Response =
+        NanoHTTPD.newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", body)
+
+    private fun redirect(to: String): Response {
+        val r = NanoHTTPD.newFixedLengthResponse(Response.Status.REDIRECT_SEE_OTHER, "text/plain; charset=utf-8", "")
+        r.addHeader("Location", to)
+        return r
+    }
+
+    private fun opt(value: String, label: String, selected: Boolean): String =
+        "<option value='" + value + "'" + (if (selected) " selected" else "") + ">" + label + "</option>"
+
+    private fun page(saved: Boolean, test: String?): String {
+        val city = Prefs.city(ctx).id
+        val lang = Prefs.lang(ctx)
+        val theme = Prefs.theme(ctx)
+        val pos = Prefs.pos(ctx)
+
+        val sb = StringBuilder()
+        sb.append("<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>")
+        sb.append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
+        sb.append("<title>شاشة المسجد - الإعداد</title><style>")
+        sb.append("body{font-family:sans-serif;background:#0f1a14;color:#fff;margin:0;padding:20px;}")
+        sb.append("h1{font-size:22px;margin:0 0 16px;}")
+        sb.append("label{display:block;margin:16px 0 6px;font-size:16px;}")
+        sb.append("select{width:100%;padding:12px;font-size:17px;border-radius:8px;border:0;}")
+        sb.append(".btn{display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px;margin-top:18px;")
+        sb.append("font-size:18px;border-radius:10px;border:0;background:#0b6b3a;color:#fff;text-decoration:none;}")
+        sb.append(".alt{background:#33443a;}")
+        sb.append(".ok{background:#1d4d33;padding:10px;border-radius:8px;margin-bottom:12px;}")
+        sb.append("</style></head><body>")
+        sb.append("<h1>شاشة المسجد - إعداد التلفزيون</h1>")
+
+        if (saved) sb.append("<div class='ok'>تم الحفظ ✓</div>")
+        if (test != null) {
+            if (test == "0") {
+                sb.append("<div class='ok'>تم إرسال أمر التجربة الآن. شاهد التلفزيون.</div>")
+            } else {
+                sb.append("<div class='ok'>سيظهر الشريط بعد " + test + " ثانية. افتح يوتيوب على التلفزيون وانتظر.</div>")
+            }
+        }
+
+        sb.append("<form action='/save' method='get'>")
+
+        sb.append("<label>المدينة</label><select name='city'>")
+        for (c in Cities.all) sb.append(opt(c.id, c.ar + " - " + c.en, c.id == city))
+        sb.append("</select>")
+
+        sb.append("<label>لغة الشريط</label><select name='lang'>")
+        sb.append(opt("ar", "العربية", lang == "ar"))
+        sb.append(opt("en", "English", lang == "en"))
+        sb.append("</select>")
+
+        sb.append("<label>لون الشريط</label><select name='theme'>")
+        for ((id, v) in Themes.all) sb.append(opt(id, v.second, id == theme))
+        sb.append("</select>")
+
+        sb.append("<label>مكان الشريط</label><select name='pos'>")
+        sb.append(opt("top", "أعلى الشاشة", pos == "top"))
+        sb.append(opt("bottom", "أسفل الشاشة", pos == "bottom"))
+        sb.append("</select>")
+
+        sb.append("<button class='btn' type='submit'>حفظ</button>")
+        sb.append("</form>")
+
+        sb.append("<a class='btn alt' href='/test?delay=0'>جرّب الشريط الآن</a>")
+        sb.append("<a class='btn alt' href='/test?delay=20'>جرّب الشريط بعد 20 ثانية</a>")
+        sb.append("</body></html>")
+        return sb.toString()
+    }
+}
