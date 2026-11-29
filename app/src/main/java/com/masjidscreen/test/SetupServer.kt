@@ -24,23 +24,32 @@ class SetupServer(
                     redirect("/?saved=1")
                 }
                 "/search" -> {
-                    val arr = org.json.JSONArray()
-                    for (pl in CityDb.search(ctx, p["q"] ?: "")) {
+                    var body = ""
+                    try {
+                        val arr = org.json.JSONArray()
+                        for (pl in CityDb.search(ctx, p["q"] ?: "")) {
+                            val o = org.json.JSONObject()
+                            o.put("n", pl.name)
+                            o.put("ar", pl.ar)
+                            o.put("cc", pl.cc)
+                            o.put("cn", java.util.Locale("", pl.cc).getDisplayCountry(java.util.Locale("ar")))
+                            o.put("lat", pl.lat)
+                            o.put("lng", pl.lng)
+                            o.put("tz", pl.tz)
+                            o.put("pop", pl.pop)
+                            arr.put(o)
+                        }
+                        body = arr.toString()
+                    } catch (e: Throwable) {
+                        // يظهر الخطأ في الصفحة بدل أن يبقى البحث صامتًا
                         val o = org.json.JSONObject()
-                        o.put("n", pl.name)
-                        o.put("ar", pl.ar)
-                        o.put("cc", pl.cc)
-                        o.put("cn", java.util.Locale("", pl.cc).getDisplayCountry(java.util.Locale("ar")))
-                        o.put("lat", pl.lat)
-                        o.put("lng", pl.lng)
-                        o.put("tz", pl.tz)
-                        o.put("pop", pl.pop)
-                        arr.put(o)
+                        o.put("error", e.toString())
+                        body = o.toString()
                     }
                     NanoHTTPD.newFixedLengthResponse(
                         Response.Status.OK,
                         "application/json; charset=utf-8",
-                        arr.toString()
+                        body
                     )
                 }
                 "/test" -> {
@@ -111,7 +120,7 @@ class SetupServer(
         sb.append("<label>المكان الحالي</label>")
         sb.append("<div id='sel' class='ok'>" + cityLabel + "</div>")
         sb.append("<label>ابحث عن مدينتك أو قريتك (عربي أو إنجليزي)</label>")
-        sb.append("<input id='q' type='text' placeholder='اكتب الاسم ثم اختر من النتائج' oninput='s()'>")
+        sb.append("<input id='q' type='text' placeholder='اكتب الاسم ثم اختر من النتائج' oninput='s()' onkeydown='if(event.keyCode==13){return false;}'>")
         sb.append("<div id='res'></div>")
         sb.append("<input type='hidden' name='c_name' id='c_name'>")
         sb.append("<input type='hidden' name='c_ar' id='c_ar'>")
@@ -174,13 +183,16 @@ class SetupServer(
         sb.append("function s(){clearTimeout(t);t=setTimeout(function(){")
         sb.append("var q=document.getElementById('q').value;")
         sb.append("if(q.length<2){document.getElementById('res').innerHTML='';return;}")
+        sb.append("document.getElementById('res').innerHTML='<div class=note>جاري البحث...</div>';")
         sb.append("fetch('/search?q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(a){")
+        sb.append("if(a.error){document.getElementById('res').innerHTML='<div class=note>خطأ: '+a.error+'</div>';return;}")
         sb.append("R=a;var h='';")
         sb.append("for(var i=0;i<a.length;i++){var x=a[i];")
         sb.append("var nm=x.ar?(x.ar+' ('+x.n+')'):x.n;")
         sb.append("h+='<div class=it onclick=pick('+i+')>'+nm+' - '+x.cn+' - سكان: '+x.pop+'</div>';}")
         sb.append("if(a.length==0){h='<div class=note>لا توجد نتائج</div>';}")
-        sb.append("document.getElementById('res').innerHTML=h;});},350);}")
+        sb.append("document.getElementById('res').innerHTML=h;}).catch(function(e){")
+        sb.append("document.getElementById('res').innerHTML='<div class=note>تعذر البحث: '+e+'</div>';});},350);}")
         sb.append("function pick(i){var x=R[i];")
         sb.append("document.getElementById('c_name').value=x.n;document.getElementById('c_ar').value=x.ar;")
         sb.append("document.getElementById('c_cc').value=x.cc;document.getElementById('c_lat').value=x.lat;")

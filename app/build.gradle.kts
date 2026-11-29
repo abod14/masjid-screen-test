@@ -11,8 +11,8 @@ android {
         applicationId = "com.masjidscreen.test"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.4-test"
+        versionCode = 5
+        versionName = "0.5-test"
     }
 
     buildTypes {
