@@ -97,7 +97,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(30), 0, dp(30), 0)
         }
-        col.addView(text(30f, true).apply { this.text = "شاشة المسجد - تجربة الشريط" })
+        col.addView(text(30f, true).apply { this.text = "أذان البيت TV" })
         col.addView(text(19f).apply {
             this.text = "1) افتح كاميرا جوالك (على نفس الواي فاي) وامسح الباركود.\n" +
                 "2) اختر المدينة واللون واضغط حفظ.\n" +

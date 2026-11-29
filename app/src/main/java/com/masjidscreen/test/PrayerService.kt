@@ -126,10 +126,10 @@ class PrayerService : Service() {
     private fun startAsForeground() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "شاشة المسجد", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, "أذان البيت TV", NotificationManager.IMPORTANCE_LOW)
         )
         val n = Notification.Builder(this, CHANNEL)
-            .setContentTitle("شاشة المسجد - تجربة")
+            .setContentTitle("أذان البيت TV")
             .setContentText("تعمل في الخلفية لعرض شريط وقت الصلاة")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .build()

@@ -62,7 +62,7 @@ class SetupServer(
         val sb = StringBuilder()
         sb.append("<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>")
         sb.append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
-        sb.append("<title>شاشة المسجد - الإعداد</title><style>")
+        sb.append("<title>أذان البيت TV - الإعداد</title><style>")
         sb.append("body{font-family:sans-serif;background:#0f1a14;color:#fff;margin:0;padding:20px;}")
         sb.append("h1{font-size:22px;margin:0 0 16px;}h2{font-size:18px;margin:26px 0 4px;color:#ffd27a;}")
         sb.append("label{display:block;margin:16px 0 6px;font-size:16px;}")
@@ -73,7 +73,7 @@ class SetupServer(
         sb.append(".ok{background:#1d4d33;padding:10px;border-radius:8px;margin-bottom:12px;}")
         sb.append(".note{font-size:14px;color:#bcd;margin-top:4px;}")
         sb.append("</style></head><body>")
-        sb.append("<h1>شاشة المسجد - إعداد التلفزيون</h1>")
+        sb.append("<h1>أذان البيت TV - إعداد التلفزيون</h1>")
 
         if (saved) sb.append("<div class='ok'>تم الحفظ ✓</div>")
         if (test != null) {
