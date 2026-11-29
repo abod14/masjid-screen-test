@@ -1,6 +1,10 @@
 package com.masjidscreen.test
 
 import android.content.Context
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.chrono.HijrahChronology
+import java.time.temporal.ChronoField
 
 data class City(
     val id: String,
@@ -46,31 +50,82 @@ object Cities {
 }
 
 object Themes {
-    // اسم الثيم -> (اللون, الاسم بالعربي)
-    val all = linkedMapOf(
-        "green" to Pair(0xE60B6B3A.toInt(), "أخضر"),
-        "blue" to Pair(0xE61F4E8C.toInt(), "أزرق"),
-        "gold" to Pair(0xE68A6D1D.toInt(), "ذهبي"),
-        "dark" to Pair(0xE6222222.toInt(), "داكن")
+    // رقم الثيم -> الاسم بالعربي (الرسم نفسه في BarBackground)
+    val labels = linkedMapOf(
+        "green" to "أخضر إسلامي",
+        "blue" to "أزرق إسلامي",
+        "gold" to "ذهبي",
+        "dark" to "داكن",
+        "ramadan" to "رمضان",
+        "eid" to "العيد"
     )
+}
 
-    fun color(id: String): Int = (all[id] ?: all.getValue("green")).first
+object Seasons {
+    // رمضان والعيدان حسب التقويم الهجري (أم القرى). قد يختلف يومًا عن الرؤية الفعلية.
+    fun current(city: City): String? {
+        return try {
+            val today = LocalDate.now(ZoneId.of(city.tz))
+            val h = HijrahChronology.INSTANCE.date(today)
+            val m = h.get(ChronoField.MONTH_OF_YEAR)
+            val d = h.get(ChronoField.DAY_OF_MONTH)
+            when {
+                m == 9 -> "ramadan"
+                m == 10 && d <= 3 -> "eid"
+                m == 12 && d in 10..13 -> "eid"
+                else -> null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
 }
 
 object Prefs {
+    const val SHORT_SECONDS = 20
+
+    // دقائق الإقامة الافتراضية بعد الأذان
+    val defaultIqama = mapOf(
+        "fajr" to 25,
+        "dhuhr" to 20,
+        "asr" to 20,
+        "maghrib" to 10,
+        "isha" to 20
+    )
+
     private fun p(c: Context) = c.getSharedPreferences("cfg", Context.MODE_PRIVATE)
 
     fun city(c: Context): City = Cities.byId(p(c).getString("city", "riyadh") ?: "riyadh")
     fun lang(c: Context): String = p(c).getString("lang", "ar") ?: "ar"
     fun theme(c: Context): String = p(c).getString("theme", "green") ?: "green"
     fun pos(c: Context): String = p(c).getString("pos", "top") ?: "top"
+    fun pin(c: Context): Boolean = p(c).getBoolean("pin", false)
+    fun auto(c: Context): Boolean = p(c).getBoolean("auto", true)
 
-    fun save(c: Context, city: String?, lang: String?, theme: String?, pos: String?) {
+    fun iqama(c: Context, prayerId: String): Int =
+        p(c).getInt("iq_" + prayerId, defaultIqama[prayerId] ?: 20)
+
+    // الثيم الفعلي: رمضان/العيد تلقائيًا في موسمهما، وإلا الثيم المختار
+    fun effectiveTheme(c: Context, override: String? = null): String {
+        if (override != null && Themes.labels.containsKey(override)) return override
+        if (auto(c)) {
+            val s = Seasons.current(city(c))
+            if (s != null) return s
+        }
+        return theme(c)
+    }
+
+    fun saveAll(c: Context, v: Map<String, String>) {
         val e = p(c).edit()
-        if (city != null && Cities.all.any { it.id == city }) e.putString("city", city)
-        if (lang == "ar" || lang == "en") e.putString("lang", lang)
-        if (theme != null && Themes.all.containsKey(theme)) e.putString("theme", theme)
-        if (pos == "top" || pos == "bottom") e.putString("pos", pos)
+        v["city"]?.let { if (Cities.all.any { x -> x.id == it }) e.putString("city", it) }
+        v["lang"]?.let { if (it == "ar" || it == "en") e.putString("lang", it) }
+        v["theme"]?.let { if (Themes.labels.containsKey(it)) e.putString("theme", it) }
+        v["pos"]?.let { if (it == "top" || it == "bottom") e.putString("pos", it) }
+        v["pin"]?.let { e.putBoolean("pin", it == "1") }
+        v["auto"]?.let { e.putBoolean("auto", it == "1") }
+        for (id in defaultIqama.keys) {
+            v["iq_" + id]?.toIntOrNull()?.let { e.putInt("iq_" + id, it.coerceIn(1, 90)) }
+        }
         e.apply()
     }
 }

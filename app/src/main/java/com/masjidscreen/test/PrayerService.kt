@@ -17,6 +17,7 @@ class PrayerService : Service() {
     companion object {
         const val ACTION_TEST = "com.masjidscreen.test.TEST"
         private const val CHANNEL = "main"
+        private const val TEST_IQAMA_SECONDS = 90
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -40,7 +41,9 @@ class PrayerService : Service() {
         super.onCreate()
         overlay = OverlayBar(this)
         startAsForeground()
-        server = SetupServer(this) { delay -> handler.post { scheduleTest(delay) } }
+        server = SetupServer(this) { delay, theme, pin ->
+            handler.post { scheduleTest(delay, theme, pin) }
+        }
         try {
             server?.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
         } catch (_: Exception) {
@@ -50,7 +53,11 @@ class PrayerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_TEST) {
-            scheduleTest(intent.getIntExtra("delay", 0))
+            scheduleTest(
+                intent.getIntExtra("delay", 0),
+                intent.getStringExtra("theme"),
+                intent.getBooleanExtra("pin", false)
+            )
         }
         return START_STICKY
     }
@@ -64,11 +71,15 @@ class PrayerService : Service() {
         super.onDestroy()
     }
 
-    private fun scheduleTest(delaySeconds: Int) {
-        handler.postDelayed({ showBar("maghrib", 10) }, delaySeconds * 1000L)
+    private fun scheduleTest(delaySeconds: Int, theme: String?, pin: Boolean) {
+        handler.postDelayed({
+            // في التجربة: عدّاد الإقامة 90 ثانية بدل الدقائق الحقيقية
+            val total = if (pin) TEST_IQAMA_SECONDS else Prefs.SHORT_SECONDS
+            showBar("maghrib", total, pin, theme)
+        }, delaySeconds * 1000L)
     }
 
-    private fun showBar(prayerId: String, seconds: Int): Boolean {
+    private fun showBar(prayerId: String, totalSeconds: Int, pinned: Boolean, themeOverride: String?): Boolean {
         val city = Prefs.city(this)
         val lang = Prefs.lang(this)
         val n = PrayerCalc.names.getValue(prayerId)
@@ -77,12 +88,15 @@ class PrayerService : Service() {
         } else {
             "It is now time for " + n.second + " prayer in " + city.en
         }
+        val label = if (lang == "ar") "الإقامة بعد" else "Iqama in"
         return overlay.show(
             msg,
-            seconds,
-            Themes.color(Prefs.theme(this)),
+            totalSeconds,
+            Prefs.effectiveTheme(this, themeOverride),
             Prefs.pos(this) == "top",
-            lang == "ar"
+            lang == "ar",
+            pinned,
+            label
         )
     }
 
@@ -94,14 +108,16 @@ class PrayerService : Service() {
             cache = PrayerCalc.forDay(city, now)
             cacheKey = key
         }
+        val pin = Prefs.pin(this)
         for (e in cache) {
             val d = now - e.timeMs
-            if (d in 0..9000) {
+            val total = if (pin) Prefs.iqama(this, e.id) * 60 else Prefs.SHORT_SECONDS
+            if (d >= 0 && d < (total - 1) * 1000L) {
                 val shownKey = key + "|" + e.id
                 if (shownKey != lastShown) {
                     lastShown = shownKey
-                    val left = (10 - d / 1000).toInt().coerceIn(1, 10)
-                    showBar(e.id, left)
+                    val left = (total - d / 1000).toInt().coerceAtLeast(1)
+                    showBar(e.id, left, pin, null)
                 }
             }
         }
