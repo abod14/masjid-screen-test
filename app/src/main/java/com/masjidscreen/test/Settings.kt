@@ -95,7 +95,52 @@ object Prefs {
 
     private fun p(c: Context) = c.getSharedPreferences("cfg", Context.MODE_PRIVATE)
 
-    fun city(c: Context): City = Cities.byId(p(c).getString("city", "riyadh") ?: "riyadh")
+    // طرق الحساب المتاحة
+    val methods = linkedMapOf(
+        "auto" to "تلقائي حسب الدولة",
+        "UMM_AL_QURA" to "أم القرى",
+        "MUSLIM_WORLD_LEAGUE" to "رابطة العالم الإسلامي",
+        "EGYPTIAN" to "الهيئة المصرية",
+        "KARACHI" to "جامعة العلوم الإسلامية - كراتشي",
+        "NORTH_AMERICA" to "أمريكا الشمالية (ISNA)",
+        "SINGAPORE" to "سنغافورة وجنوب شرق آسيا"
+    )
+
+    private fun autoMethod(cc: String): String = when (cc) {
+        "SA", "YE" -> "UMM_AL_QURA"
+        "EG", "SD", "LY", "SY", "LB" -> "EGYPTIAN"
+        "PK", "IN", "BD", "AF", "LK", "NP" -> "KARACHI"
+        "US", "CA" -> "NORTH_AMERICA"
+        "SG", "MY", "ID", "BN", "TH" -> "SINGAPORE"
+        else -> "MUSLIM_WORLD_LEAGUE"
+    }
+
+    fun method(c: Context): String = p(c).getString("method", "auto") ?: "auto"
+
+    // المكان الحالي: مكان اختاره المستخدم من قاعدة المدن، وإلا الرياض
+    fun city(c: Context): City {
+        val sp = p(c)
+        val lat = sp.getString("c_lat", null)?.toDoubleOrNull()
+        val lng = sp.getString("c_lng", null)?.toDoubleOrNull()
+        val tz = sp.getString("c_tz", null)
+        if (lat != null && lng != null && tz != null) {
+            val cc = sp.getString("c_cc", "") ?: ""
+            val name = sp.getString("c_name", "") ?: ""
+            val ar = sp.getString("c_ar", "") ?: ""
+            val chosen = method(c)
+            val m = if (chosen == "auto") autoMethod(cc) else chosen
+            return City("c" + lat + "_" + lng, if (ar.isNotEmpty()) ar else name, name, lat, lng, tz, m)
+        }
+        val base = Cities.byId(sp.getString("city", "riyadh") ?: "riyadh")
+        val chosen = method(c)
+        return if (chosen == "auto") base else base.copy(method = chosen)
+    }
+
+    fun countryName(c: Context): String {
+        val cc = p(c).getString("c_cc", "") ?: ""
+        return if (cc.isEmpty()) "السعودية" else java.util.Locale("", cc).getDisplayCountry(java.util.Locale("ar"))
+    }
+
     fun lang(c: Context): String = p(c).getString("lang", "ar") ?: "ar"
     fun theme(c: Context): String = p(c).getString("theme", "green") ?: "green"
     fun pos(c: Context): String = p(c).getString("pos", "top") ?: "top"
@@ -117,7 +162,21 @@ object Prefs {
 
     fun saveAll(c: Context, v: Map<String, String>) {
         val e = p(c).edit()
-        v["city"]?.let { if (Cities.all.any { x -> x.id == it }) e.putString("city", it) }
+        // مكان من قاعدة المدن (يأتي من نتيجة البحث في صفحة الإعداد)
+        val lat = v["c_lat"]?.toDoubleOrNull()
+        val lng = v["c_lng"]?.toDoubleOrNull()
+        val tz = v["c_tz"]
+        if (lat != null && lng != null && lat in -90.0..90.0 && lng in -180.0..180.0 &&
+            tz != null && java.util.TimeZone.getAvailableIDs().contains(tz)
+        ) {
+            e.putString("c_lat", lat.toString())
+            e.putString("c_lng", lng.toString())
+            e.putString("c_tz", tz)
+            e.putString("c_name", (v["c_name"] ?: "").take(80))
+            e.putString("c_ar", (v["c_ar"] ?: "").take(80))
+            e.putString("c_cc", (v["c_cc"] ?: "").take(2).uppercase())
+        }
+        v["method"]?.let { if (methods.containsKey(it)) e.putString("method", it) }
         v["lang"]?.let { if (it == "ar" || it == "en") e.putString("lang", it) }
         v["theme"]?.let { if (Themes.labels.containsKey(it)) e.putString("theme", it) }
         v["pos"]?.let { if (it == "top" || it == "bottom") e.putString("pos", it) }

@@ -23,6 +23,26 @@ class SetupServer(
                     Prefs.saveAll(ctx, p)
                     redirect("/?saved=1")
                 }
+                "/search" -> {
+                    val arr = org.json.JSONArray()
+                    for (pl in CityDb.search(ctx, p["q"] ?: "")) {
+                        val o = org.json.JSONObject()
+                        o.put("n", pl.name)
+                        o.put("ar", pl.ar)
+                        o.put("cc", pl.cc)
+                        o.put("cn", java.util.Locale("", pl.cc).getDisplayCountry(java.util.Locale("ar")))
+                        o.put("lat", pl.lat)
+                        o.put("lng", pl.lng)
+                        o.put("tz", pl.tz)
+                        o.put("pop", pl.pop)
+                        arr.put(o)
+                    }
+                    NanoHTTPD.newFixedLengthResponse(
+                        Response.Status.OK,
+                        "application/json; charset=utf-8",
+                        arr.toString()
+                    )
+                }
                 "/test" -> {
                     val delay = (p["delay"]?.toIntOrNull() ?: 0).coerceIn(0, 120)
                     onTest(delay, p["theme"], p["pin"] == "1")
@@ -52,7 +72,8 @@ class SetupServer(
         "<option value='" + value + "'" + (if (selected) " selected" else "") + ">" + label + "</option>"
 
     private fun page(saved: Boolean, test: String?): String {
-        val city = Prefs.city(ctx).id
+        val cur = Prefs.city(ctx)
+        val cityLabel = cur.ar + " - " + Prefs.countryName(ctx)
         val lang = Prefs.lang(ctx)
         val theme = Prefs.theme(ctx)
         val pos = Prefs.pos(ctx)
@@ -72,6 +93,7 @@ class SetupServer(
         sb.append(".alt{background:#33443a;}")
         sb.append(".ok{background:#1d4d33;padding:10px;border-radius:8px;margin-bottom:12px;}")
         sb.append(".note{font-size:14px;color:#bcd;margin-top:4px;}")
+        sb.append(".it{background:#1d2b24;padding:12px;margin-top:6px;border-radius:8px;font-size:16px;}")
         sb.append("</style></head><body>")
         sb.append("<h1>أذان البيت TV - إعداد التلفزيون</h1>")
 
@@ -86,8 +108,22 @@ class SetupServer(
 
         sb.append("<form action='/save' method='get'>")
 
-        sb.append("<label>المدينة</label><select name='city'>")
-        for (c in Cities.all) sb.append(opt(c.id, c.ar + " - " + c.en, c.id == city))
+        sb.append("<label>المكان الحالي</label>")
+        sb.append("<div id='sel' class='ok'>" + cityLabel + "</div>")
+        sb.append("<label>ابحث عن مدينتك أو قريتك (عربي أو إنجليزي)</label>")
+        sb.append("<input id='q' type='text' placeholder='اكتب الاسم ثم اختر من النتائج' oninput='s()'>")
+        sb.append("<div id='res'></div>")
+        sb.append("<input type='hidden' name='c_name' id='c_name'>")
+        sb.append("<input type='hidden' name='c_ar' id='c_ar'>")
+        sb.append("<input type='hidden' name='c_cc' id='c_cc'>")
+        sb.append("<input type='hidden' name='c_lat' id='c_lat'>")
+        sb.append("<input type='hidden' name='c_lng' id='c_lng'>")
+        sb.append("<input type='hidden' name='c_tz' id='c_tz'>")
+        sb.append("<div class='note'>القرية غير الموجودة: اختر أقرب مدينة لها، فالفرق في الوقت دقائق قليلة.</div>")
+
+        sb.append("<label>طريقة حساب المواقيت</label><select name='method'>")
+        val curMethod = Prefs.method(ctx)
+        for ((id, name) in Prefs.methods) sb.append(opt(id, name, id == curMethod))
         sb.append("</select>")
 
         sb.append("<label>لغة الشريط</label><select name='lang'>")
@@ -131,6 +167,27 @@ class SetupServer(
         sb.append("<a class='btn alt' href='/test?delay=20&theme=ramadan'>معاينة ثيم رمضان بعد 20 ثانية</a>")
         sb.append("<a class='btn alt' href='/test?delay=20&theme=eid'>معاينة ثيم العيد بعد 20 ثانية</a>")
         sb.append("<div class='note'>الشريط صامت دائمًا، لا يوجد أي صوت أذان.</div>")
+        sb.append("<div class='note'>بيانات المدن والقرى: GeoNames.org (ترخيص CC BY 4.0)</div>")
+        // بحث المدن: كل علامات الاقتباس مفردة، ولا توجد علامة الدولار
+        sb.append("<script>")
+        sb.append("var t;var R=[];")
+        sb.append("function s(){clearTimeout(t);t=setTimeout(function(){")
+        sb.append("var q=document.getElementById('q').value;")
+        sb.append("if(q.length<2){document.getElementById('res').innerHTML='';return;}")
+        sb.append("fetch('/search?q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(a){")
+        sb.append("R=a;var h='';")
+        sb.append("for(var i=0;i<a.length;i++){var x=a[i];")
+        sb.append("var nm=x.ar?(x.ar+' ('+x.n+')'):x.n;")
+        sb.append("h+='<div class=it onclick=pick('+i+')>'+nm+' - '+x.cn+' - سكان: '+x.pop+'</div>';}")
+        sb.append("if(a.length==0){h='<div class=note>لا توجد نتائج</div>';}")
+        sb.append("document.getElementById('res').innerHTML=h;});},350);}")
+        sb.append("function pick(i){var x=R[i];")
+        sb.append("document.getElementById('c_name').value=x.n;document.getElementById('c_ar').value=x.ar;")
+        sb.append("document.getElementById('c_cc').value=x.cc;document.getElementById('c_lat').value=x.lat;")
+        sb.append("document.getElementById('c_lng').value=x.lng;document.getElementById('c_tz').value=x.tz;")
+        sb.append("document.getElementById('sel').innerText='المحدد: '+(x.ar?x.ar:x.n)+' - '+x.cn+' (اضغط حفظ)';")
+        sb.append("document.getElementById('res').innerHTML='';}")
+        sb.append("</script>")
         sb.append("</body></html>")
         return sb.toString()
     }

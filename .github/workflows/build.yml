@@ -22,6 +22,15 @@ jobs:
         with:
           gradle-version: 8.9
 
+      # قاعدة مدن وقرى العالم من GeoNames (CC BY 4.0): الأماكن التي يزيد سكانها عن 500
+      - name: Build cities database
+        run: |
+          mkdir -p app/src/main/assets
+          curl -fsSL --retry 4 --retry-delay 5 -o cities500.zip https://download.geonames.org/export/dump/cities500.zip
+          unzip -p cities500.zip cities500.txt | python3 scripts/build_cities.py | gzip -9 > app/src/main/assets/cities.tsv.gz
+          ls -la app/src/main/assets
+          zcat app/src/main/assets/cities.tsv.gz | wc -l
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
