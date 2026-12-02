@@ -36,6 +36,29 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
+      # نسخة المتجر الموقّعة (AAB) — تُبنى فقط إذا أُضيفت أسرار التوقيع
+      - name: Build signed release bundle
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export UPLOAD_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+            gradle bundleRelease --no-daemon --stacktrace
+            cp app/build/outputs/bundle/release/app-release.aab adhan-home-tv.aab
+          else
+            echo "no signing secrets; skipping"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('adhan-home-tv.aab') != ''
+        with:
+          name: adhan-home-tv-aab
+          path: adhan-home-tv.aab
+
       - uses: actions/upload-artifact@v4
         with:
           name: masjid-screen-test-apk

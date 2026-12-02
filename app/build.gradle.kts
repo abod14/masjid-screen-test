@@ -8,16 +8,32 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.masjidscreen.test"
+        applicationId = "app.adhanhome.tv"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.9-test"
+        versionCode = 10
+        versionName = "1.0"
+    }
+
+    // توقيع نسخة المتجر: القيم تأتي من أسرار GitHub (لا تُكتب في الكود)
+    signingConfigs {
+        create("upload") {
+            val ks = System.getenv("UPLOAD_KEYSTORE_FILE")
+            if (ks != null && file(ks).exists()) {
+                storeFile = file(ks)
+                storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (System.getenv("UPLOAD_KEYSTORE_FILE") != null) {
+                signingConfig = signingConfigs.getByName("upload")
+            }
         }
     }
 
