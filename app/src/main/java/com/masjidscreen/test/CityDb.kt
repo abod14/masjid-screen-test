@@ -39,13 +39,25 @@ object CityDb {
         return sb.toString().trim()
     }
 
+    // أداة البناء قد تفك ضغط الملف وتحذف .gz من اسمه، فنقبل الاسمين
+    private fun assetName(ctx: Context): String {
+        val names = ctx.assets.list("")?.toList() ?: emptyList()
+        return if (names.contains("cities.tsv.gz")) "cities.tsv.gz" else "cities.tsv"
+    }
+
     // النتائج مرتبة من الأكبر سكانًا للأصغر. الأخطاء تظهر للمستخدم في صفحة الإعداد.
     fun search(ctx: Context, query: String, max: Int = 25): List<Place> {
         val q = norm(query)
         if (q.length < 2) return emptyList()
         val out = ArrayList<Place>()
-        ctx.assets.open("cities.tsv.gz").use { raw ->
-            BufferedReader(InputStreamReader(GZIPInputStream(raw, 65536), Charsets.UTF_8), 65536).use { br ->
+        ctx.assets.open(assetName(ctx)).use { raw0 ->
+            val raw = java.io.BufferedInputStream(raw0, 65536)
+            raw.mark(4)
+            val b0 = raw.read(); val b1 = raw.read()
+            raw.reset()
+            val isGz = b0 == 0x1f && b1 == 0x8b
+            val ins: java.io.InputStream = if (isGz) GZIPInputStream(raw, 65536) else raw
+            BufferedReader(InputStreamReader(ins, Charsets.UTF_8), 65536).use { br ->
                 var line = br.readLine()
                 while (line != null && out.size < max) {
                     val tab = line.indexOf('\t')
