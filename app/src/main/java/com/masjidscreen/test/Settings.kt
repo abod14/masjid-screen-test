@@ -138,10 +138,34 @@ object Prefs {
 
     fun countryName(c: Context): String {
         val cc = p(c).getString("c_cc", "") ?: ""
-        return if (cc.isEmpty()) "السعودية" else java.util.Locale("", cc).getDisplayCountry(java.util.Locale("ar"))
+        val lang = lang(c)
+        return if (cc.isEmpty()) "" else java.util.Locale("", cc).getDisplayCountry(java.util.Locale(lang))
     }
 
-    fun lang(c: Context): String = p(c).getString("lang", "ar") ?: "ar"
+    // اسم المدينة بلغة الواجهة: العربي للعربية وإلا الاسم اللاتيني
+    fun cityName(c: Context): String {
+        val city = city(c)
+        return if (lang(c) == "ar") city.ar else city.en
+    }
+
+    fun methodLabel(lang: String, id: String): String =
+        if (id == "auto") L.t(lang, "m_auto") else if (lang == "ar") (methods[id] ?: id) else (methodsEn[id] ?: id)
+
+    private val methodsEn = mapOf(
+        "UMM_AL_QURA" to "Umm al-Qura",
+        "MUSLIM_WORLD_LEAGUE" to "Muslim World League",
+        "EGYPTIAN" to "Egyptian General Authority",
+        "KARACHI" to "Karachi (Univ. of Islamic Sciences)",
+        "NORTH_AMERICA" to "North America (ISNA)",
+        "SINGAPORE" to "Singapore / Southeast Asia"
+    )
+
+    fun themeLabel(lang: String, id: String): String = L.t(lang, "th_" + id)
+
+    fun lang(c: Context): String {
+        val v = p(c).getString("lang", null)
+        return if (v != null && L.langs.containsKey(v)) v else L.deviceDefault()
+    }
     fun theme(c: Context): String = p(c).getString("theme", "green") ?: "green"
     fun pos(c: Context): String = p(c).getString("pos", "bottom") ?: "bottom"
 
@@ -185,7 +209,7 @@ object Prefs {
             e.putString("c_cc", (v["c_cc"] ?: "").take(2).uppercase())
         }
         v["method"]?.let { if (methods.containsKey(it)) e.putString("method", it) }
-        v["lang"]?.let { if (it == "ar" || it == "en") e.putString("lang", it) }
+        v["lang"]?.let { if (L.langs.containsKey(it)) e.putString("lang", it) }
         v["theme"]?.let { if (Themes.labels.containsKey(it)) e.putString("theme", it) }
         v["pos"]?.let { if (it == "top" || it == "bottom") e.putString("pos", it) }
         v["pin"]?.let { e.putBoolean("pin", it == "1") }

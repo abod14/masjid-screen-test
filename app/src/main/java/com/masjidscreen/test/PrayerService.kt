@@ -80,22 +80,17 @@ class PrayerService : Service() {
     }
 
     private fun showBar(prayerId: String, totalSeconds: Int, pinned: Boolean, themeOverride: String?): Boolean {
-        val city = Prefs.city(this)
         val lang = Prefs.lang(this)
-        val n = PrayerCalc.names.getValue(prayerId)
         val has = Prefs.hasCity(this)
-        val msg = if (lang == "ar") {
-            "دخل الآن وقت صلاة " + n.first + (if (has) " حسب توقيت " + city.ar else "")
-        } else {
-            "It is now time for " + n.second + " prayer" + (if (has) " in " + city.en else "")
-        }
-        val label = if (lang == "ar") "الإقامة بعد" else "Iqama in"
+        val msg = L.t(lang, "now").replace("{p}", L.t(lang, prayerId)) +
+            (if (has) L.t(lang, "incity").replace("{c}", Prefs.cityName(this)) else "")
+        val label = L.t(lang, "iqama")
         return overlay.show(
             msg,
             totalSeconds,
             Prefs.effectiveTheme(this, themeOverride),
             Prefs.pos(this) == "top",
-            lang == "ar",
+            L.isRtl(lang),
             pinned,
             label
         )
