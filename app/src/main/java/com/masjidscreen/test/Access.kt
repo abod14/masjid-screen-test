@@ -14,7 +14,23 @@ object Access {
     @Volatile
     private var fails = 0
 
-    private fun newCode(): String = String.format("%06d", rnd.nextInt(1000000))
+    private fun newCode(): String = String.format(java.util.Locale.US, "%06d", rnd.nextInt(1000000))
+
+    // يحوّل الأرقام العربية الهندية والفارسية إلى أرقام عادية قبل المقارنة
+    fun normalize(v: String?): String? {
+        if (v == null) return null
+        val sb = StringBuilder()
+        for (ch in v) {
+            sb.append(
+                when (ch) {
+                    in '\u0660'..'\u0669' -> ('0' + (ch - '\u0660'))
+                    in '\u06F0'..'\u06F9' -> ('0' + (ch - '\u06F0'))
+                    else -> ch
+                }
+            )
+        }
+        return sb.toString()
+    }
 
     fun renew() {
         code = newCode()

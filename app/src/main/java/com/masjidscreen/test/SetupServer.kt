@@ -22,7 +22,7 @@ class SetupServer(
                 return NanoHTTPD.newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "")
             }
             // الرمز القصير من الباركود شرط لكل الصفحات
-            if (p["k"] != Access.code) {
+            if (Access.normalize(p["k"]) != Access.code) {
                 Access.fail()
                 val l0 = Prefs.lang(ctx)
                 return NanoHTTPD.newFixedLengthResponse(
