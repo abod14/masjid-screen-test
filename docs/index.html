@@ -3,34 +3,124 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>أذان البيت TV</title>
+<title>شاشة مواقيت الصلاة مجانا للتلفزيون — أذان المساجد TV وأذان البيت TV</title>
+<meta name="description" content="تطبيقان مجانيان بدون إعلانات لتلفزيونات أندرويد وجوجل تي في: «أذان المساجد TV» شاشة مواقيت الصلاة والإقامة للمساجد، و«أذان البيت TV» شريط صامت عند دخول وقت الصلاة. يعمل بدون إنترنت ويُضبط من الجوال بالباركود.">
+<meta name="keywords" content="شاشة مواقيت الصلاة, شاشة مسجد مجانا, ساعة مسجد, تطبيق أذان للتلفزيون, مواقيت الصلاة للتلفزيون, شاشة الإقامة, أندرويد تي في, جوجل تي في, Downloader">
+<link rel="canonical" href="https://abod14.github.io/masjid-screen-test/">
+<link rel="icon" href="img/icon.png">
+<meta property="og:title" content="شاشة مواقيت الصلاة مجانا للتلفزيون">
+<meta property="og:description" content="أذان المساجد TV وأذان البيت TV — مجانيان بدون إعلانات، يعملان بدون إنترنت.">
+<meta property="og:image" content="https://abod14.github.io/masjid-screen-test/img/mosque-land.jpg">
+<meta property="og:type" content="website">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"SoftwareApplication","name":"أذان المساجد TV","operatingSystem":"Android TV","applicationCategory":"LifestyleApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"SAR"},"description":"شاشة مواقيت الصلاة والإقامة للمساجد على التلفزيون، مجانية بدون إعلانات."},
+{"@type":"SoftwareApplication","name":"أذان البيت TV","operatingSystem":"Android TV","applicationCategory":"LifestyleApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"SAR"},"description":"شريط صامت فوق ما تشاهده عند دخول وقت الصلاة، مجاني بدون إعلانات."}
+]}
+</script>
 <style>
-  body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#0f1a14;color:#fff;margin:0;line-height:1.9}
-  main{max-width:760px;margin:0 auto;padding:40px 22px 60px}
-  h1{font-size:34px;margin:0 0 6px;color:#7cffb2}
-  p.lead{font-size:19px;color:#d6e6dc}
-  li{margin:8px 0}
-  a{color:#ffd27a}
-  .card{background:#16271d;border-radius:14px;padding:18px 24px;margin:22px 0}
+  :root{--bg:#0c1d1f;--card:#12292c;--teal:#2fb3a6;--orange:#f08a3c;--ink:#eef6f4;--sub:#a9c8c3}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);margin:0;line-height:1.9}
+  main{max-width:980px;margin:0 auto;padding:0 20px 60px}
+  header{text-align:center;padding:46px 0 20px}
+  header img{width:96px;border-radius:22px}
+  h1{font-size:34px;margin:12px 0 6px;line-height:1.4}
+  h1 span{color:var(--orange)}
+  .lead{font-size:19px;color:var(--sub);max-width:720px;margin:0 auto}
+  .badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .badge{background:var(--card);border:1px solid #1f4448;border-radius:999px;padding:6px 16px;font-size:15px}
+  h2{font-size:26px;margin:46px 0 10px;color:var(--teal)}
+  .apps{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .card{background:var(--card);border-radius:18px;padding:22px;border:1px solid #1f4448}
+  .card h3{margin:0 0 6px;font-size:22px}
+  .card img{width:100%;border-radius:12px;margin:10px 0;display:block}
+  ul{padding-inline-start:20px;margin:6px 0}
+  li{margin:5px 0}
+  .steps{counter-reset:s;list-style:none;padding:0}
+  .steps li{counter-increment:s;background:var(--card);border-radius:14px;padding:14px 18px 14px 18px;margin:10px 0;position:relative;padding-inline-start:64px;border:1px solid #1f4448}
+  .steps li::before{content:counter(s);position:absolute;inset-inline-start:16px;top:14px;width:34px;height:34px;border-radius:50%;background:var(--orange);color:#1a0d02;font-weight:bold;display:flex;align-items:center;justify-content:center}
+  .code{display:inline-block;direction:ltr;background:#06393b;color:#fff;font-size:22px;font-weight:bold;padding:4px 14px;border-radius:8px;letter-spacing:1px}
+  .soon{display:inline-block;background:#3a2a12;color:#ffc58a;border-radius:8px;padding:4px 12px;font-size:15px}
+  .video{background:var(--card);border-radius:18px;padding:22px;text-align:center;color:var(--sub);border:1px dashed #2c5d61}
+  details{background:var(--card);border-radius:14px;padding:12px 18px;margin:10px 0;border:1px solid #1f4448}
+  summary{cursor:pointer;font-weight:bold;font-size:17px}
+  footer{text-align:center;color:var(--sub);font-size:14px;margin-top:50px}
+  a{color:var(--orange)}
+  @media(max-width:760px){.apps{grid-template-columns:1fr}h1{font-size:27px}}
 </style>
 </head>
 <body>
 <main>
-<h1>أذان البيت TV</h1>
-<p class="lead">شريط صامت يظهر فوق ما تشاهده على تلفزيون أندرويد عند دخول وقت الصلاة، بعدّاد تنازلي حتى الإقامة إن أردت. بدون صوت، وبدون إنترنت بعد الإعداد.</p>
 
-<div class="card">
-<ul>
-  <li>مجاني بالكامل، لوجه الله، بلا اشتراكات ولا إعلانات.</li>
-  <li>صامت دائمًا: لا يوجد أي صوت أذان.</li>
-  <li>مواقيت دقيقة لمدن وقرى العالم، تُحسب داخل الجهاز بدون إنترنت.</li>
-  <li>إعداد بمسح باركود من الجوال: المدينة، اللغة، الثيم، مكان الشريط، ودقائق الإقامة.</li>
-  <li>ثيمات إسلامية، وثيم خاص برمضان والعيدين يتغير تلقائيًا في موسمه.</li>
-  <li>بلا حسابات، وبلا إعلانات، ولا يجمع أي بيانات.</li>
-</ul>
+<header>
+  <img src="img/icon.png" alt="أيقونة تطبيق الأذان للتلفزيون">
+  <h1>شاشة مواقيت الصلاة <span>مجانًا</span> لتلفزيونك</h1>
+  <p class="lead">تطبيقان لتلفزيونات أندرويد وجوجل تي في: شاشة كاملة لمواقيت الصلاة والإقامة في المسجد، وشريط صامت للبيوت عند دخول الوقت. مجانيان لوجه الله، بدون إعلانات ولا اشتراكات.</p>
+  <div class="badges">
+    <span class="badge">مجاني بالكامل</span>
+    <span class="badge">بدون إعلانات</span>
+    <span class="badge">يعمل بدون إنترنت</span>
+    <span class="badge">ضبط بالباركود من الجوال</span>
+    <span class="badge">13 لغة</span>
+  </div>
+</header>
+
+<h2>التطبيقان</h2>
+<div class="apps">
+  <div class="card">
+    <h3>أذان المساجد TV</h3>
+    <img src="img/mosque-land.jpg" alt="شاشة مواقيت الصلاة للمسجد بالعرض" loading="lazy">
+    <ul>
+      <li>مواقيت اليوم كاملة مع وقت الإقامة لكل صلاة، وعدّاد للأذان والإقامة.</li>
+      <li>تصاميم إسلامية بالطول والعرض، واسم المسجد وشعاره.</li>
+      <li>شريط إعلانات متحرك، وصور وإعلانات بين الصلوات.</li>
+      <li>أذكار بعد الصلاة، وإقامة خاصة لرمضان، وشاشة سوداء أثناء الصلاة.</li>
+      <li>يفتح وحده بعد تشغيل التلفزيون، وربط عدة شاشات في المسجد.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>أذان البيت TV</h3>
+    <img src="img/home1.jpg" alt="شريط وقت الصلاة فوق التلفزيون في البيت" loading="lazy">
+    <ul>
+      <li>شريط صامت يظهر فوق ما تشاهده عند دخول وقت الصلاة.</li>
+      <li>يختفي بعد 20 ثانية، أو يبقى حتى الإقامة بعدّاد تنازلي.</li>
+      <li>بدون أي صوت، ولا يقطع ما تشاهده.</li>
+      <li>ثيمات إسلامية، وثيم خاص برمضان والعيدين.</li>
+    </ul>
+  </div>
 </div>
 
-<p><a href="privacy.html">سياسة الخصوصية</a></p>
+<h2>طريقة التثبيت</h2>
+<p><b>الطريقة الأولى: من متجر جوجل بلاي</b> <span class="soon">قريبًا</span><br>
+ابحث في متجر التلفزيون عن «أذان المساجد TV» أو «أذان البيت TV» واضغط تثبيت.</p>
+
+<p><b>الطريقة الثانية: بالتطبيق البرتقالي (Downloader)</b></p>
+<ol class="steps">
+  <li>من متجر التلفزيون ثبّت تطبيق <b>Downloader</b> (أيقونته برتقالية).</li>
+  <li>من إعدادات التلفزيون اسمح لـ Downloader بتثبيت التطبيقات (يُطلب منك عند أول تثبيت).</li>
+  <li>افتح Downloader واكتب الرابط:<br>
+    للمساجد: <span class="code">is.gd/masjidtv</span><br>
+    للبيوت: <span class="code">is.gd/adhanbait</span></li>
+  <li>اضغط <b>Go</b>، وبعد التنزيل اضغط <b>Install</b> ثم <b>Open</b>.</li>
+  <li>تظهر شاشة فيها باركود: امسحه بكاميرا الجوال (والجوال على نفس الواي فاي)، واختر مدينتك واضغط حفظ.</li>
+</ol>
+
+<h2>فيديو الشرح</h2>
+<div class="video">فيديو التثبيت خطوة بخطوة — قريبًا</div>
+
+<h2>أسئلة شائعة</h2>
+<details><summary>هل التطبيق مجاني فعلًا؟</summary>نعم، مجاني بالكامل وبدون إعلانات ولا اشتراكات، وهو مشروع خيري.</details>
+<details><summary>هل يحتاج إنترنت؟</summary>لا. المواقيت تُحسب داخل الجهاز. يكفي أن يكون الجوال والتلفزيون على نفس الواي فاي وقت الضبط فقط.</details>
+<details><summary>تلفزيوني ليس أندرويد، ماذا أفعل؟</summary>اشترِ أي بوكس أندرويد تي في صغير (مثل Xiaomi TV Box) ووصّله بمدخل HDMI، ثم ثبّت التطبيق عليه.</details>
+<details><summary>هل يدعم الشاشة الطولية في المسجد؟</summary>نعم، يدعم العرض الطولي بالاتجاهين والعرض الأفقي، مع تصاميم لكل منها.</details>
+<details><summary>هل يدعم تقويم أم القرى؟</summary>نعم، وتُختار طريقة الحساب تلقائيًا حسب الدولة، مع إمكانية تصحيح أي وقت بالدقائق.</details>
+<details><summary>هل يجمع التطبيق بيانات؟</summary>لا يجمع أي بيانات. اطّلع على <a href="privacy.html">سياسة الخصوصية</a>.</details>
+
+<footer>
+  مواقيت الصلاة تُحسب بمكتبة Adhan، وقاعدة المدن من <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0).<br>
+  <a href="privacy.html">سياسة الخصوصية</a>
+</footer>
 </main>
 </body>
 </html>

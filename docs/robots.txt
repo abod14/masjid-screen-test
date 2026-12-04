@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://abod14.github.io/masjid-screen-test/sitemap.xml
