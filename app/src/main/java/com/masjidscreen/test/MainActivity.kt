@@ -18,6 +18,7 @@ import android.text.TextWatcher
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -48,6 +49,12 @@ class MainActivity : Activity() {
     private lateinit var btnPerm: Button
     private lateinit var btnCity: Button
     private lateinit var btnLang: Button
+    // بعد الضبط: شاشة «التطبيق مضبوط» مع مثال للشريط
+    private lateinit var doneBox: LinearLayout
+    private lateinit var doneCity: TextView
+    private lateinit var previewBar: LinearLayout
+    private lateinit var previewMsg: TextView
+    private lateinit var previewTv: FrameLayout
     private var lang = "en"
     private fun tr(k: String) = L.t(lang, k)
 
@@ -115,6 +122,47 @@ class MainActivity : Activity() {
         }
         titleText = text(30f, true)
         col.addView(titleText)
+
+        doneBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        doneBox.addView(text(24f, true).apply {
+            text = tr("tv_done")
+            setTextColor(Color.parseColor("#7FF0DC"))
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(40).toFloat(); setColor(Color.parseColor("#123D33")); setStroke(dp(2), Color.parseColor("#2FB3A6"))
+            }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        doneCity = text(24f, true).apply { setTextColor(Color.parseColor("#F08A3C")) }
+        doneBox.addView(doneCity)
+        doneBox.addView(text(17f).apply { text = tr("tv_done_note"); setTextColor(Color.parseColor("#A9C8C3")) })
+        doneBox.addView(text(15f).apply { text = tr("tv_example"); setTextColor(Color.parseColor("#F08A3C")) })
+        previewTv = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#3C6E8F"), Color.parseColor("#1B3448"), Color.parseColor("#0E1A24"))
+            ).apply { cornerRadius = dp(8).toFloat(); setStroke(dp(6), Color.parseColor("#0B0B0B")) }
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+        }
+        previewTv.addView(text(13f).apply { text = tr("tv_watching"); setTextColor(Color.parseColor("#88FFFFFF")); gravity = Gravity.CENTER },
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        previewBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+        }
+        previewMsg = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            maxLines = 1
+        }
+        previewBar.addView(previewMsg, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        previewBar.addView(TextView(this).apply {
+            text = "0:20"; setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f); typeface = android.graphics.Typeface.DEFAULT_BOLD
+        })
+        previewTv.addView(previewBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        doneBox.addView(previewTv, LinearLayout.LayoutParams(dp(420), dp(200)).apply { topMargin = dp(4) })
+        col.addView(doneBox)
         steps = text(19f)
         col.addView(steps)
         statusText = text(18f)
@@ -299,6 +347,23 @@ class MainActivity : Activity() {
         }
 
         val ok = Settings.canDrawOverlays(this)
+        // بعد الضبط والإذن: نُظهر «التطبيق مضبوط» ونُخفي خطوات أول مرة
+        val done = ok && Prefs.hasCity(this)
+        doneBox.visibility = if (done) View.VISIBLE else View.GONE
+        steps.visibility = if (done) View.GONE else View.VISIBLE
+        statusText.visibility = if (done) View.GONE else View.VISIBLE
+        btnTest.visibility = if (done) View.GONE else View.VISIBLE
+        btnPerm.visibility = if (ok) View.GONE else View.VISIBLE
+        if (done) {
+            doneCity.text = tr("tv_city").replace("{c}", Prefs.cityName(this) + " - " + Prefs.countryName(this))
+            previewMsg.text = tr("now").replace("{p}", tr("asr")) + tr("incity").replace("{c}", Prefs.cityName(this))
+            previewBar.background = BarBackground(Prefs.effectiveTheme(this))
+            previewBar.layoutDirection = if (L.isRtl(lang)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            val top = Prefs.pos(this) == "top"
+            (previewBar.layoutParams as FrameLayout.LayoutParams).gravity = if (top) Gravity.TOP else Gravity.BOTTOM
+            previewBar.requestLayout()
+        }
+        permText.visibility = if (done) View.GONE else View.VISIBLE
         permText.text = if (ok) tr("tv_perm_ok") else tr("tv_perm_no")
         permText.setTextColor(if (ok) Color.parseColor("#7CFFB2") else Color.parseColor("#FF8A80"))
     }
