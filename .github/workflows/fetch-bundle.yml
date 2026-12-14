@@ -1,0 +1,27 @@
+name: Save Play bundle
+on:
+  push:
+    branches: [play-bundle]
+    paths: ['.github/workflows/fetch-bundle.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: adhan-home-tv-aab
+          run-id: 47541084524
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: bundle
+      - run: |
+          ls -la bundle
+          sha256sum bundle/*.aab > bundle/SHA256.txt
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add bundle
+          git commit -m "Play bundle: adhan-home-tv.aab (versionCode 11, from 644ab96)"
+          git push origin HEAD:play-bundle
