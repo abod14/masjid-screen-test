@@ -1,6 +1,7 @@
 package com.masjidscreen.test
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -12,6 +13,8 @@ import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.app.AlertDialog
 import android.text.Editable
 import android.text.TextWatcher
@@ -22,6 +25,7 @@ import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.google.zxing.BarcodeFormat
@@ -55,6 +59,12 @@ class MainActivity : Activity() {
     private lateinit var previewBar: LinearLayout
     private lateinit var previewMsg: TextView
     private lateinit var previewTv: FrameLayout
+    // مواقيت اليوم: اسم الصلاة ووقتها
+    private lateinit var timesRow: LinearLayout
+    private val timeCells = ArrayList<Pair<TextView, TextView>>()
+    // النصوص في مساحة مرنة، والأزرار ثابتة أسفلها حتى تبقى ظاهرة دائمًا
+    private lateinit var contentArea: ScrollView
+    private lateinit var content: LinearLayout
     private var lang = "en"
     private fun tr(k: String) = L.t(lang, k)
 
@@ -95,6 +105,35 @@ class MainActivity : Activity() {
         setPadding(0, dp(6), 0, dp(6))
     }
 
+    private fun button(onClick: () -> Unit): Button = Button(this).apply {
+        isAllCaps = false
+        maxLines = 2
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+        setOnClickListener { onClick() }
+    }
+
+    private fun buttonRow(vararg buttons: Button): LinearLayout {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.isBaselineAligned = false
+        for (b in buttons) {
+            row.addView(b, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        }
+        return row
+    }
+
+    // إذا طال النص في لغة ما نُصغّره ليتسع، بدل أن يُقص أو يدفع الأزرار خارج الشاشة
+    private fun fitContent() {
+        val available = contentArea.height
+        val needed = content.height
+        if (available <= 0 || needed <= 0) return
+        val scale = if (needed > available) available.toFloat() / needed else 1f
+        content.pivotX = if (L.isRtl(lang)) content.width.toFloat() else 0f
+        content.pivotY = 0f
+        content.scaleX = scale
+        content.scaleY = scale
+    }
+
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -102,6 +141,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.parseColor("#0F1A14"))
             setPadding(dp(40), dp(30), dp(40), dp(30))
             gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
         }
 
         // العمود الأول: الباركود
@@ -120,8 +160,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(30), 0, dp(30), 0)
         }
-        titleText = text(30f, true)
-        col.addView(titleText)
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titleText = text(28f, true)
+        content.addView(titleText)
 
         doneBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         doneBox.addView(text(24f, true).apply {
@@ -132,8 +173,21 @@ class MainActivity : Activity() {
                 cornerRadius = dp(40).toFloat(); setColor(Color.parseColor("#123D33")); setStroke(dp(2), Color.parseColor("#2FB3A6"))
             }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        doneCity = text(24f, true).apply { setTextColor(Color.parseColor("#F08A3C")) }
+        doneCity = text(22f, true).apply { setTextColor(Color.parseColor("#F08A3C")) }
         doneBox.addView(doneCity)
+        timesRow = LinearLayout(this)
+        timesRow.orientation = LinearLayout.HORIZONTAL
+        for (i in 0 until 5) {
+            val name = text(14f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, 0) }
+            val time = text(18f, true).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, 0) }
+            val cell = LinearLayout(this)
+            cell.orientation = LinearLayout.VERTICAL
+            cell.addView(name, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            cell.addView(time, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            timesRow.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            timeCells.add(Pair(name, time))
+        }
+        doneBox.addView(timesRow, LinearLayout.LayoutParams(dp(420), LinearLayout.LayoutParams.WRAP_CONTENT))
         doneBox.addView(text(17f).apply { text = tr("tv_done_note"); setTextColor(Color.parseColor("#A9C8C3")) })
         doneBox.addView(text(15f).apply { text = tr("tv_example"); setTextColor(Color.parseColor("#F08A3C")) })
         previewTv = FrameLayout(this).apply {
@@ -155,38 +209,42 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
         previewBar.addView(previewMsg, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         previewBar.addView(TextView(this).apply {
             text = "0:20"; setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f); typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
         previewTv.addView(previewBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
-        doneBox.addView(previewTv, LinearLayout.LayoutParams(dp(420), dp(200)).apply { topMargin = dp(4) })
-        col.addView(doneBox)
+        doneBox.addView(previewTv, LinearLayout.LayoutParams(dp(420), dp(130)).apply { topMargin = dp(4) })
+        content.addView(doneBox)
         steps = text(19f)
-        col.addView(steps)
+        content.addView(steps)
         statusText = text(18f)
-        col.addView(statusText)
+        content.addView(statusText)
         permText = text(19f, true)
-        col.addView(permText)
+        content.addView(permText)
         infoText = text(16f).apply { setTextColor(Color.parseColor("#FFD27A")) }
-        col.addView(infoText)
+        content.addView(infoText)
 
-        btnTest = Button(this).apply { setOnClickListener { delayedTest() } }
-        btnPerm = Button(this).apply { setOnClickListener { openPermission() } }
-        btnCity = Button(this).apply { setOnClickListener { showCityPicker() } }
-        btnLang = Button(this).apply { setOnClickListener { cycleLang() } }
-        val lp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(14) }
-        col.addView(btnCity, lp)
-        col.addView(btnTest, lp)
-        col.addView(btnPerm, lp)
-        col.addView(btnLang, lp)
+        contentArea = ScrollView(this).apply {
+            isFocusable = false // الريموت ينتقل بين الأزرار فقط
+            isVerticalScrollBarEnabled = false
+        }
+        contentArea.addView(content)
+        content.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitContent() }
+        contentArea.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitContent() }
+        col.addView(contentArea, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        btnTest = button { delayedTest() }
+        btnPerm = button { openPermission() }
+        btnCity = button { showCityPicker() }
+        btnLang = button { showLangPicker() }
+        col.addView(buttonRow(btnCity, btnLang))
+        col.addView(buttonRow(btnPerm, btnTest))
         applyTexts()
 
-        root.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         setContentView(root)
         btnCity.requestFocus()
     }
@@ -200,14 +258,20 @@ class MainActivity : Activity() {
         btnLang.text = tr("tv_btn_lang").replace("{l}", L.langs.getValue(lang))
     }
 
-    // تبديل اللغة بالريموت: يمر على اللغات واحدة تلو الأخرى
-    private fun cycleLang() {
+    // اختيار اللغة من قائمة بالريموت
+    private fun showLangPicker() {
         val codes = L.langs.keys.toList()
-        val next = codes[(codes.indexOf(lang) + 1) % codes.size]
-        val e = HashMap<String, String>()
-        e["lang"] = next
-        Prefs.saveAll(this, e)
-        recreate()
+        AlertDialog.Builder(this)
+            .setTitle(tr("lang"))
+            .setSingleChoiceItems(L.langs.values.toTypedArray(), codes.indexOf(lang)) { dlg, i ->
+                dlg.dismiss()
+                if (codes[i] != lang) {
+                    Prefs.saveAll(this, mapOf("lang" to codes[i]))
+                    recreate()
+                }
+            }
+            .setNegativeButton(tr("tv_close"), null)
+            .show()
     }
 
     // اختيار المدينة من التلفزيون بالريموت (بحث بلوحة مفاتيح التلفزيون)
@@ -219,8 +283,13 @@ class MainActivity : Activity() {
         val input = EditText(this).apply {
             hint = tr("tv_search_hint")
             setSingleLine(true)
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
         }
-        val status = TextView(this).apply { setPadding(0, dp(6), 0, dp(6)) }
+        val status = TextView(this).apply { setPadding(0, dp(6), 0, dp(6)); visibility = View.GONE }
+        fun showStatus(s: String) {
+            status.text = s
+            status.visibility = if (s.isEmpty()) View.GONE else View.VISIBLE
+        }
         val list = ListView(this)
         box.addView(input)
         box.addView(status)
@@ -234,18 +303,27 @@ class MainActivity : Activity() {
 
         var found: List<Place> = emptyList()
         var seq = 0
+        var submitted = false // ضغط «بحث»: نُخفي لوحة المفاتيح وننتقل إلى النتائج
+        input.setOnEditorActionListener { _, _, _ ->
+            submitted = true
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                .hideSoftInputFromWindow(input.windowToken, 0)
+            if (found.isNotEmpty()) list.requestFocus()
+            true
+        }
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
             override fun onTextChanged(a: CharSequence?, b: Int, c: Int, d: Int) {}
             override fun afterTextChanged(e: Editable?) {
                 val q = e?.toString()?.trim() ?: ""
                 val my = ++seq
+                submitted = false
                 if (q.length < 2) {
                     list.adapter = null
-                    status.text = ""
+                    showStatus("")
                     return
                 }
-                status.text = tr("searching")
+                showStatus(tr("searching"))
                 Thread {
                     var res: List<Place> = emptyList()
                     var err: String? = null
@@ -259,16 +337,17 @@ class MainActivity : Activity() {
                     handler.post {
                         if (my != seq) return@post
                         if (errMsg != null) {
-                            status.text = tr("tv_err").replace("{e}", errMsg)
+                            showStatus(tr("tv_err").replace("{e}", errMsg))
                             return@post
                         }
                         found = result
-                        status.text = if (result.isEmpty()) tr("nores") else ""
+                        showStatus(if (result.isEmpty()) tr("nores") else "")
                         val labels = result.map { pl ->
                             val nm = if (lang == "ar" && pl.ar.isNotEmpty()) pl.ar + " (" + pl.name + ")" else pl.name
                             nm + " - " + Locale("", pl.cc).getDisplayCountry(Locale(lang))
                         }
                         list.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_list_item_1, labels)
+                        if (submitted && result.isNotEmpty()) list.requestFocus()
                     }
                 }.start()
             }
@@ -362,10 +441,35 @@ class MainActivity : Activity() {
             val top = Prefs.pos(this) == "top"
             (previewBar.layoutParams as FrameLayout.LayoutParams).gravity = if (top) Gravity.TOP else Gravity.BOTTOM
             previewBar.requestLayout()
+            showTimes()
         }
+        infoText.visibility = if (infoText.text.isEmpty()) View.GONE else View.VISIBLE
         permText.visibility = if (done) View.GONE else View.VISIBLE
         permText.text = if (ok) tr("tv_perm_ok") else tr("tv_perm_no")
         permText.setTextColor(if (ok) Color.parseColor("#7CFFB2") else Color.parseColor("#FF8A80"))
+    }
+
+    // مواقيت اليوم في شاشة «التطبيق مضبوط»، والصلاة القادمة بلون مميز
+    private fun showTimes() {
+        try {
+            val city = Prefs.city(this)
+            val now = System.currentTimeMillis()
+            val fmt = SimpleDateFormat("HH:mm", Locale.US)
+            fmt.timeZone = TimeZone.getTimeZone(city.tz)
+            val times = PrayerCalc.forDay(city, now)
+            val next = times.firstOrNull { it.timeMs > now }?.id
+            times.forEachIndexed { i, entry ->
+                val (name, time) = timeCells[i]
+                val color = if (entry.id == next) Color.parseColor("#F08A3C") else Color.WHITE
+                name.text = tr(entry.id)
+                name.setTextColor(color)
+                time.text = fmt.format(Date(entry.timeMs))
+                time.setTextColor(color)
+            }
+            timesRow.visibility = View.VISIBLE
+        } catch (e: Exception) {
+            timesRow.visibility = View.GONE
+        }
     }
 
     private fun localIp(): String? {
