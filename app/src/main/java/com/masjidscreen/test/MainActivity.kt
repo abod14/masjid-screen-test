@@ -242,6 +242,14 @@ class MainActivity : Activity() {
         btnLang = button { showLangPicker() }
         col.addView(buttonRow(btnCity, btnLang))
         col.addView(buttonRow(btnPerm, btnTest))
+        // البريد للتواصل تحت الأزرار
+        col.addView(TextView(this).apply {
+            text = tr("contact") + " sabt2@hotmail.com"
+            setTextColor(Color.parseColor("#A9C8C3"))
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, 0)
+        })
         applyTexts()
 
         root.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))

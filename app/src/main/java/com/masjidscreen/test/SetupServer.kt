@@ -198,6 +198,7 @@ class SetupServer(
         sb.append("<a class='btn alt' href='/test?delay=20&theme=ramadan&k=" + k + "'>" + t("t_ram") + "</a>")
         sb.append("<a class='btn alt' href='/test?delay=20&theme=eid&k=" + k + "'>" + t("t_eid") + "</a>")
         sb.append("<div class='note'>" + t("silent") + "</div>")
+        sb.append("<div class='note'>" + t("contact") + " <a href='mailto:sabt2@hotmail.com' dir='ltr'>sabt2@hotmail.com</a></div>")
         sb.append("<div class='note'>" + t("geo") + "</div>")
         // بحث المدن: علامات الاقتباس مفردة، ولا توجد علامة الدولار
         sb.append("<script>")
