@@ -35,6 +35,7 @@ object PrayerCalc {
             cal.get(Calendar.DAY_OF_MONTH)
         )
         val params = CalculationMethod.valueOf(city.method).parameters
+        if (ummAlQuraRamadan(city.method, dc.year, dc.month, dc.day, 0)) params.ishaInterval = 120
         val pt = PrayerTimes(Coordinates(city.lat, city.lng), dc, params)
         return listOf(
             Entry("fajr", pt.fajr.time),
@@ -43,5 +44,16 @@ object PrayerCalc {
             Entry("maghrib", pt.maghrib.time),
             Entry("isha", pt.isha.time)
         )
+    }
+
+    // أم القرى: العشاء بعد المغرب بساعتين في رمضان (وساعة ونصف بقية السنة)
+    fun ummAlQuraRamadan(method: String, y: Int, m: Int, d: Int, hadj: Int): Boolean {
+        if (method != "UMM_AL_QURA") return false
+        return try {
+            val ld = java.time.LocalDate.of(y, m, d).plusDays(hadj.toLong())
+            java.time.chrono.HijrahChronology.INSTANCE.date(ld).get(java.time.temporal.ChronoField.MONTH_OF_YEAR) == 9
+        } catch (_: Exception) {
+            false
+        }
     }
 }

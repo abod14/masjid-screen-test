@@ -11,8 +11,8 @@ android {
         applicationId = "app.adhanhome.tv"
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "1.3"
+        versionCode = 14
+        versionName = "1.4"
     }
 
     // توقيع نسخة المتجر: القيم تأتي من أسرار GitHub (لا تُكتب في الكود)
