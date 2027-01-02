@@ -161,6 +161,12 @@ class SetupServer(
         val curMethod = Prefs.method(ctx)
         for (id in Prefs.methods.keys) sb.append(opt(id, Prefs.methodLabel(lang, id), id == curMethod))
         sb.append("</select>")
+        sb.append("<label>" + (if (lang == "ar") "وقت العصر" else "Asr time") + "</label><select name='asr'>")
+        val curAsr = Prefs.asr(ctx)
+        for (id in listOf("auto", "shafi", "hanafi")) sb.append(opt(id, Prefs.asrLabel(lang, id), id == curAsr))
+        sb.append("</select>")
+        val al = Prefs.autoLine(ctx, lang)
+        if (al.isNotEmpty()) sb.append("<div class='note'>" + al + "</div>")
 
         sb.append("<label>" + t("theme") + "</label><select name='theme'>")
         for (id in Themes.labels.keys) sb.append(opt(id, Prefs.themeLabel(lang, id), id == theme))
