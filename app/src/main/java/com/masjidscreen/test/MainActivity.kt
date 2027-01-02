@@ -77,6 +77,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Tz.init(this)
         Access.renew() // رمز جديد في الباركود كل مرة تُفتح فيها الشاشة
         try {
             startForegroundService(Intent(this, PrayerService::class.java))
@@ -424,7 +425,7 @@ class MainActivity : Activity() {
         } else try {
             val city = Prefs.city(this)
             val fmt = SimpleDateFormat("HH:mm", Locale.US)
-            fmt.timeZone = TimeZone.getTimeZone(city.tz)
+            fmt.timeZone = Tz.zone(city.tz, System.currentTimeMillis())
             val line = PrayerCalc.forDay(city, System.currentTimeMillis()).joinToString("   ") {
                 tr(it.id) + " " + fmt.format(Date(it.timeMs))
             }
@@ -463,7 +464,7 @@ class MainActivity : Activity() {
             val city = Prefs.city(this)
             val now = System.currentTimeMillis()
             val fmt = SimpleDateFormat("HH:mm", Locale.US)
-            fmt.timeZone = TimeZone.getTimeZone(city.tz)
+            fmt.timeZone = Tz.zone(city.tz, System.currentTimeMillis())
             val times = PrayerCalc.forDay(city, now)
             val next = times.firstOrNull { it.timeMs > now }?.id
             times.forEachIndexed { i, entry ->

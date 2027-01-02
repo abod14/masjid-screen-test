@@ -65,7 +65,7 @@ object Seasons {
     // رمضان والعيدان حسب التقويم الهجري (أم القرى). قد يختلف يومًا عن الرؤية الفعلية.
     fun current(city: City): String? {
         return try {
-            val today = LocalDate.now(ZoneId.of(city.tz))
+            val today = LocalDate.now(java.time.ZoneOffset.ofTotalSeconds(Tz.offsetMs(city.tz, System.currentTimeMillis()) / 1000))
             val h = HijrahChronology.INSTANCE.date(today)
             val m = h.get(ChronoField.MONTH_OF_YEAR)
             val d = h.get(ChronoField.DAY_OF_MONTH)

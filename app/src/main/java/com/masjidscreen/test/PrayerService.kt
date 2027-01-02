@@ -39,6 +39,7 @@ class PrayerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Tz.init(this)
         overlay = OverlayBar(this)
         startAsForeground()
         server = SetupServer(this) { delay, theme, pin ->

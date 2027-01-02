@@ -20,14 +20,14 @@ object PrayerCalc {
     )
 
     fun dayKey(city: City, epochMs: Long): String {
-        val cal = Calendar.getInstance(TimeZone.getTimeZone(city.tz))
+        val cal = Calendar.getInstance(Tz.zone(city.tz, epochMs))
         cal.timeInMillis = epochMs
         return "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.MONTH) + 1}-${cal.get(Calendar.DAY_OF_MONTH)}"
     }
 
     // مواقيت اليوم (حسب توقيت المدينة) تُحسب داخل الجهاز بدون نت
     fun forDay(city: City, epochMs: Long): List<Entry> {
-        val cal = Calendar.getInstance(TimeZone.getTimeZone(city.tz))
+        val cal = Calendar.getInstance(Tz.zone(city.tz, epochMs))
         cal.timeInMillis = epochMs
         val dc = DateComponents(
             cal.get(Calendar.YEAR),
