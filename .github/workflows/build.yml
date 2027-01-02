@@ -77,5 +77,9 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk app-debug.apk
           gh release delete latest --yes --cleanup-tag || true
-          files="app-debug.apk"; [ -f adhan-home-tv.aab ] && files="$files adhan-home-tv.aab"
-          gh release create latest $files --title "latest" --notes "نسخة تجريبية تلقائية" --target "${{ github.sha }}"
+          # رقم الإصدار في اسم الملف حتى تُعرف آخر نسخة (والاسم الثابت يبقى للروابط)
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          cp app-debug.apk "adhan-home-tv-$V.apk"
+          files="app-debug.apk adhan-home-tv-$V.apk"
+          if [ -f adhan-home-tv.aab ]; then cp adhan-home-tv.aab "adhan-home-tv-$V.aab"; files="$files adhan-home-tv.aab adhan-home-tv-$V.aab"; fi
+          gh release create latest $files --title "الإصدار $V" --notes "آخر نسخة: $V" --target "${{ github.sha }}"
